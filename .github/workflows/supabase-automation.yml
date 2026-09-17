@@ -1,0 +1,110 @@
+name: Supabase Automation
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      API_KEY: ${{ secrets.FIKARO_API_KEY }}
+      BASE_URL: "https://api.fikaro.ir/dashboard-tmlinks/v1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Fetch all projects
+        run: |
+          CURSOR=""
+          ALL_DATA="[]"
+          PAGE=1
+
+          while true; do
+            echo "--- Fetching page $PAGE ---"
+
+            if [ -z "$CURSOR" ]; then
+              URL="${BASE_URL}/api_bucket?limit=20"
+            else
+              URL="${BASE_URL}/api_bucket?limit=20&cursor=${CURSOR}"
+            fi
+
+            RESPONSE=$(curl -s -H "Authorization: Bearer $API_KEY" "$URL")
+
+            PAGE_DATA=$(echo "$RESPONSE" | jq -c '.data')
+            COUNT=$(echo "$PAGE_DATA" | jq 'length')
+
+            echo "Got $COUNT projects in page $PAGE"
+
+            ALL_DATA=$(echo "$ALL_DATA" "$PAGE_DATA" | jq -s 'add')
+
+            CURSOR=$(echo "$RESPONSE" | jq -r '.pagination.nextCursor // empty')
+
+            if [ -z "$CURSOR" ] || [ "$CURSOR" = "null" ]; then
+              echo "No more pages. Done."
+              break
+            fi
+
+            PAGE=$((PAGE + 1))
+          done
+
+          echo "$ALL_DATA" > /tmp/projects.json
+          echo "Total projects: $(jq 'length' /tmp/projects.json)"
+
+      - name: Process each project
+        run: |
+          TOTAL=$(jq 'length' /tmp/projects.json)
+          for i in $(seq 0 $((TOTAL - 1))); do
+            PROJECT=$(jq -c ".[$i]" /tmp/projects.json)
+
+            DOMAIN=$(echo "$PROJECT" | jq -r '.domain')
+            SUPABASE_URL=$(echo "$PROJECT" | jq -r '.supabase_url')
+            ANON_KEY=$(echo "$PROJECT" | jq -r '.anonkey')
+            DB_HOST=$(echo "$PROJECT" | jq -r '.db_host')
+            DB_PORT=$(echo "$PROJECT" | jq -r '.db_port')
+            DB_USER=$(echo "$PROJECT" | jq -r '.db_user')
+            DB_PASS=$(echo "$PROJECT" | jq -r '.db_password')
+
+            echo "================================"
+            echo "Processing: $DOMAIN"
+            echo "================================"
+
+            # --- Keep-Alive ---
+            echo "Pinging $SUPABASE_URL/rest/v1/ ..."
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "apikey: $ANON_KEY" \
+              -H "Authorization: Bearer $ANON_KEY" \
+              "$SUPABASE_URL/rest/v1/")
+            echo "HTTP $HTTP_CODE"
+
+            # --- Backup ---
+            TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M-%S-%3N")
+            BACKUP_DIR="backups/${DOMAIN}/${TIMESTAMP}"
+            mkdir -p "$BACKUP_DIR"
+
+            DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
+
+            echo "Backing up to $BACKUP_DIR ..."
+
+            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only || echo "roles dump failed"
+            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/schema.sql" || echo "schema dump failed"
+            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy || echo "data dump failed"
+
+            echo "Done with $DOMAIN"
+            echo ""
+          done
+
+      - name: Commit backups
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Supabase backup and keep-alive"
+          file_pattern: "backups/**"
