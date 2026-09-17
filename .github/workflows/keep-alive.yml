@@ -1,0 +1,36 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ping each project
+        run: |
+          if [ ! -f projects.json ]; then
+            echo "::error::projects.json not found"
+            exit 1
+          fi
+
+          TOTAL=$(jq 'length' projects.json)
+          echo "Pinging $TOTAL project(s)..."
+
+          for i in $(seq 0 $((TOTAL - 1))); do
+            DOMAIN=$(jq -r ".[$i].domain" projects.json)
+            SUPABASE_URL=$(jq -r ".[$i].supabase_url" projects.json)
+            ANON_KEY=$(jq -r ".[$i].anonkey" projects.json)
+
+            echo "Pinging $DOMAIN ..."
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "apikey: $ANON_KEY" \
+              -H "Authorization: Bearer $ANON_KEY" \
+              "$SUPABASE_URL/rest/v1/")
+            echo "HTTP $HTTP_CODE"
+          done

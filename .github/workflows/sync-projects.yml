@@ -1,0 +1,138 @@
+name: Sync Projects from Fikaro
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      API_KEY: ${{ secrets.FIKARO_API_KEY }}
+      BASE_URL: "https://api.fikaro.ir/dashboard-tmlinks/v1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch all projects
+        id: fetch
+        run: |
+          set -e
+          CURSOR=""
+          ALL_DATA="[]"
+          PAGE=1
+          EXPECTED_TOTAL=""
+
+          while true; do
+            echo "--- Fetching page $PAGE ---"
+
+            if [ -z "$CURSOR" ]; then
+              URL="${BASE_URL}/api_bucket?limit=20&count=true"
+            else
+              URL="${BASE_URL}/api_bucket?limit=20&count=true&cursor=${CURSOR}"
+            fi
+
+            RESPONSE=$(curl -s -f -H "Authorization: Bearer $API_KEY" "$URL") || {
+              echo "::error::Failed to fetch page $PAGE"
+              exit 1
+            }
+
+            # چک کن که پاسخ JSON معتبر باشه
+            echo "$RESPONSE" | jq -e '.data' > /dev/null || {
+              echo "::error::Invalid response structure"
+              echo "$RESPONSE"
+              exit 1
+            }
+
+            PAGE_DATA=$(echo "$RESPONSE" | jq -c '.data')
+            COUNT=$(echo "$PAGE_DATA" | jq 'length')
+
+            if [ -z "$EXPECTED_TOTAL" ]; then
+              EXPECTED_TOTAL=$(echo "$RESPONSE" | jq -r '.pagination.total // empty')
+            fi
+
+            echo "Got $COUNT projects in page $PAGE"
+            ALL_DATA=$(echo "$ALL_DATA" "$PAGE_DATA" | jq -s 'add')
+
+            CURSOR=$(echo "$RESPONSE" | jq -r '.pagination.nextCursor // empty')
+
+            if [ -z "$CURSOR" ] || [ "$CURSOR" = "null" ]; then
+              echo "No more pages."
+              break
+            fi
+            PAGE=$((PAGE + 1))
+          done
+
+          ACTUAL_TOTAL=$(echo "$ALL_DATA" | jq 'length')
+          echo "Fetched $ACTUAL_TOTAL projects"
+
+          # چک کن تعداد با تعداد اعلامی API بخونه
+          if [ -n "$EXPECTED_TOTAL" ] && [ "$EXPECTED_TOTAL" != "null" ]; then
+            if [ "$ACTUAL_TOTAL" -ne "$EXPECTED_TOTAL" ]; then
+              echo "::error::Mismatch! Expected $EXPECTED_TOTAL but got $ACTUAL_TOTAL"
+              exit 1
+            fi
+          fi
+
+          if [ "$ACTUAL_TOTAL" -eq 0 ]; then
+            echo "::error::No projects fetched, refusing to update"
+            exit 1
+          fi
+
+          echo "$ALL_DATA" > /tmp/new_projects.json
+          echo "✅ Fetch completed successfully"
+
+      - name: Update projects.json
+        run: |
+          set -e
+
+          # فیلدهای موردنیاز رو استخراج کن
+          jq '[.[] | {
+            id: .id,
+            domain: .domain,
+            supabase_url: .supabase_url,
+            anonkey: .anonkey,
+            db_host: .db_host,
+            db_port: .db_port,
+            db_user: .db_user,
+            db_password: .db_password,
+            project_ref: .project_ref,
+            region: .region,
+            updatedAt: .updatedAt
+          }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
+
+          # اگه فایل قدیمی نیست، مستقیم بساز
+          if [ ! -f projects.json ]; then
+            echo "No existing projects.json, creating..."
+            cp /tmp/clean_new.json projects.json
+            echo "CHANGED=true" >> $GITHUB_ENV
+            exit 0
+          fi
+
+          # فایل قدیمی رو هم مرتب کن
+          jq 'sort_by(.id)' projects.json > /tmp/clean_old.json
+
+          # مقایسه کن
+          if diff -q /tmp/clean_old.json /tmp/clean_new.json > /dev/null; then
+            echo "No changes detected"
+            echo "CHANGED=false" >> $GITHUB_ENV
+          else
+            echo "Changes detected!"
+            echo "--- Diff ---"
+            diff /tmp/clean_old.json /tmp/clean_new.json || true
+            cp /tmp/clean_new.json projects.json
+            echo "CHANGED=true" >> $GITHUB_ENV
+          fi
+
+      - name: Commit if changed
+        if: env.CHANGED == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects.json
+          git commit -m "Update projects.json [skip ci]"
+          git push
