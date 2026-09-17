@@ -1,4 +1,4 @@
-name: Supabase Automation
+name: Supabase Backup
 
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  process:
+  backup:
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -30,8 +30,6 @@ jobs:
           PAGE=1
 
           while true; do
-            echo "--- Fetching page $PAGE ---"
-
             if [ -z "$CURSOR" ]; then
               URL="${BASE_URL}/api_bucket?limit=20"
             else
@@ -39,21 +37,13 @@ jobs:
             fi
 
             RESPONSE=$(curl -s -H "Authorization: Bearer $API_KEY" "$URL")
-
             PAGE_DATA=$(echo "$RESPONSE" | jq -c '.data')
-            COUNT=$(echo "$PAGE_DATA" | jq 'length')
-
-            echo "Got $COUNT projects in page $PAGE"
-
             ALL_DATA=$(echo "$ALL_DATA" "$PAGE_DATA" | jq -s 'add')
 
             CURSOR=$(echo "$RESPONSE" | jq -r '.pagination.nextCursor // empty')
-
             if [ -z "$CURSOR" ] || [ "$CURSOR" = "null" ]; then
-              echo "No more pages. Done."
               break
             fi
-
             PAGE=$((PAGE + 1))
           done
 
@@ -62,50 +52,28 @@ jobs:
 
       - name: Remove old backups
         run: |
-          echo "Removing old backups..."
           rm -rf backups/
           mkdir -p backups
-          echo "Old backups removed. Only latest will remain."
 
-      - name: Process each project
+      - name: Backup each project
         run: |
           TOTAL=$(jq 'length' /tmp/projects.json)
           for i in $(seq 0 $((TOTAL - 1))); do
             PROJECT=$(jq -c ".[$i]" /tmp/projects.json)
-
             DOMAIN=$(echo "$PROJECT" | jq -r '.domain')
-            SUPABASE_URL=$(echo "$PROJECT" | jq -r '.supabase_url')
-            ANON_KEY=$(echo "$PROJECT" | jq -r '.anonkey')
             DB_HOST=$(echo "$PROJECT" | jq -r '.db_host')
             DB_PORT=$(echo "$PROJECT" | jq -r '.db_port')
             DB_USER=$(echo "$PROJECT" | jq -r '.db_user')
             DB_PASS=$(echo "$PROJECT" | jq -r '.db_password')
 
-            echo "================================"
-            echo "Processing: $DOMAIN"
-            echo "================================"
-
-            # --- Keep-Alive ---
-            echo "Pinging $SUPABASE_URL/rest/v1/ ..."
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-              -H "apikey: $ANON_KEY" \
-              -H "Authorization: Bearer $ANON_KEY" \
-              "$SUPABASE_URL/rest/v1/")
-            echo "HTTP $HTTP_CODE"
-
-            # --- Backup (فقط دیتا) ---
             TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M-%S-%3N")
             BACKUP_DIR="backups/${DOMAIN}/${TIMESTAMP}"
             mkdir -p "$BACKUP_DIR"
 
             DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
-
-            echo "Backing up data to $BACKUP_DIR ..."
+            echo "Backing up $DOMAIN ..."
 
             supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy || echo "data dump failed"
-
-            echo "Done with $DOMAIN"
-            echo ""
           done
 
       - name: Commit backups
@@ -113,5 +81,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A backups/
-          git commit -m "Supabase backup and keep-alive" || echo "No changes to commit"
+          git commit -m "Supabase backup" || echo "No changes"
           git push
