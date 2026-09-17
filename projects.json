@@ -1,0 +1,15 @@
+[
+  {
+    "id": "01a0a70f-10a4-7d73-a186-8704f19172f3",
+    "domain": "tmlinks.ir",
+    "supabase_url": "https://pjoxrnfxmelbkvlrnrdt.supabase.co",
+    "anonkey": "sb_publishable_9ic6nT4ZyNO39ctgmH4V2w_K95_qc4X",
+    "db_host": "aws-0-ap-northeast-1.pooler.supabase.com",
+    "db_port": "6543",
+    "db_user": "postgres.fuhusqcdnrgjbmoxmrso",
+    "db_password": "27@Zar7427@",
+    "project_ref": "fuhusqcdnrgjbmoxmrso",
+    "region": "ir-central1",
+    "updatedAt": "2026-09-17T01:39:12.92103Z"
+  }
+]
