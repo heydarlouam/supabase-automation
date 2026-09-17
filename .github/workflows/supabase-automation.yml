@@ -60,6 +60,13 @@ jobs:
           echo "$ALL_DATA" > /tmp/projects.json
           echo "Total projects: $(jq 'length' /tmp/projects.json)"
 
+      - name: Remove old backups
+        run: |
+          echo "Removing old backups..."
+          rm -rf backups/
+          mkdir -p backups
+          echo "Old backups removed. Only latest will remain."
+
       - name: Process each project
         run: |
           TOTAL=$(jq 'length' /tmp/projects.json)
