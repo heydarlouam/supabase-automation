@@ -1,3 +1,24 @@
+name: Supabase Backup
+
+on:
+  schedule:
+    - cron: '0 0 */2 * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
       - name: Backup each project
         run: |
           if [ ! -f projects.json ]; then
@@ -34,7 +55,6 @@
           cd backups
           TIMESTAMP=$(date -u +%Y%m%d-%H%M%S)
 
-          # برای هر پروژه یه zip جدا بساز
           for DIR in */; do
             DOMAIN="${DIR%/}"
             ZIP_NAME="backup-${DOMAIN}-${TIMESTAMP}.zip"
@@ -56,66 +76,5 @@
 
             - Run ID: ${{ github.run_id }}
             - Date: ${{ github.run_started_at }}
-            - Projects: ${{ github.event.repository.name }}
-          files: backup-*.zip
-          fail_on_unmatched_files: true      - name: Backup each project
-        run: |
-          if [ ! -f projects.json ]; then
-            echo "::error::projects.json not found"
-            exit 1
-          fi
-
-          TOTAL=$(jq 'length' projects.json)
-          echo "Backing up $TOTAL project(s)..."
-
-          mkdir -p backups
-
-          for i in $(seq 0 $((TOTAL - 1))); do
-            DOMAIN=$(jq -r ".[$i].domain" projects.json)
-            DB_HOST=$(jq -r ".[$i].db_host" projects.json)
-            DB_PORT=$(jq -r ".[$i].db_port" projects.json)
-            DB_USER=$(jq -r ".[$i].db_user" projects.json)
-            DB_PASS=$(jq -r ".[$i].db_password" projects.json)
-
-            DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
-            echo "Backing up $DOMAIN ..."
-
-            mkdir -p "backups/${DOMAIN}"
-            supabase db dump --db-url "$DB_URL" -f "backups/${DOMAIN}/data.sql" --data-only --use-copy || echo "data dump failed"
-
-            gzip -f "backups/${DOMAIN}/data.sql"
-          done
-
-          echo "Backup files:"
-          find backups -type f -name "*.gz" -exec ls -lh {} \;
-
-      - name: Package backups
-        run: |
-          cd backups
-          TIMESTAMP=$(date -u +%Y%m%d-%H%M%S)
-
-          # برای هر پروژه یه zip جدا بساز
-          for DIR in */; do
-            DOMAIN="${DIR%/}"
-            ZIP_NAME="backup-${DOMAIN}-${TIMESTAMP}.zip"
-            echo "Creating $ZIP_NAME ..."
-            zip -r "../${ZIP_NAME}" "${DOMAIN}"
-          done
-
-          cd ..
-          echo "Final zip files:"
-          ls -lh backup-*.zip
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: backup-${{ github.run_id }}
-          name: Supabase Backup - ${{ github.run_number }}
-          body: |
-            Automated backup for all Supabase projects.
-
-            - Run ID: ${{ github.run_id }}
-            - Date: ${{ github.run_started_at }}
-            - Projects: ${{ github.event.repository.name }}
           files: backup-*.zip
           fail_on_unmatched_files: true
