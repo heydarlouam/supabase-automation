@@ -29,8 +29,11 @@ jobs:
 
             echo "Pinging $DOMAIN ..."
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              -X POST \
               -H "apikey: $ANON_KEY" \
               -H "Authorization: Bearer $ANON_KEY" \
-              "$SUPABASE_URL/rest/v1/")
+              -H "Content-Type: application/json" \
+              -d '{}' \
+              "$SUPABASE_URL/rest/v1/wake_up_supabase")
             echo "HTTP $HTTP_CODE"
           done

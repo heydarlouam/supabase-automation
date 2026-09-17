@@ -19,7 +19,6 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fetch all projects
-        id: fetch
         run: |
           set -e
           CURSOR=""
@@ -41,7 +40,6 @@ jobs:
               exit 1
             }
 
-            # چک کن که پاسخ JSON معتبر باشه
             echo "$RESPONSE" | jq -e '.data' > /dev/null || {
               echo "::error::Invalid response structure"
               echo "$RESPONSE"
@@ -70,7 +68,6 @@ jobs:
           ACTUAL_TOTAL=$(echo "$ALL_DATA" | jq 'length')
           echo "Fetched $ACTUAL_TOTAL projects"
 
-          # چک کن تعداد با تعداد اعلامی API بخونه
           if [ -n "$EXPECTED_TOTAL" ] && [ "$EXPECTED_TOTAL" != "null" ]; then
             if [ "$ACTUAL_TOTAL" -ne "$EXPECTED_TOTAL" ]; then
               echo "::error::Mismatch! Expected $EXPECTED_TOTAL but got $ACTUAL_TOTAL"
@@ -84,13 +81,12 @@ jobs:
           fi
 
           echo "$ALL_DATA" > /tmp/new_projects.json
-          echo "✅ Fetch completed successfully"
+          echo "Fetch completed successfully"
 
       - name: Update projects.json
         run: |
           set -e
 
-          # فیلدهای موردنیاز رو استخراج کن
           jq '[.[] | {
             id: .id,
             domain: .domain,
@@ -105,7 +101,6 @@ jobs:
             updatedAt: .updatedAt
           }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
 
-          # اگه فایل قدیمی نیست، مستقیم بساز
           if [ ! -f projects.json ]; then
             echo "No existing projects.json, creating..."
             cp /tmp/clean_new.json projects.json
@@ -113,17 +108,13 @@ jobs:
             exit 0
           fi
 
-          # فایل قدیمی رو هم مرتب کن
           jq 'sort_by(.id)' projects.json > /tmp/clean_old.json
 
-          # مقایسه کن
           if diff -q /tmp/clean_old.json /tmp/clean_new.json > /dev/null; then
             echo "No changes detected"
             echo "CHANGED=false" >> $GITHUB_ENV
           else
             echo "Changes detected!"
-            echo "--- Diff ---"
-            diff /tmp/clean_old.json /tmp/clean_new.json || true
             cp /tmp/clean_new.json projects.json
             echo "CHANGED=true" >> $GITHUB_ENV
           fi
