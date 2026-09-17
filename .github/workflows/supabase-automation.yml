@@ -93,17 +93,15 @@ jobs:
               "$SUPABASE_URL/rest/v1/")
             echo "HTTP $HTTP_CODE"
 
-            # --- Backup ---
+            # --- Backup (فقط دیتا) ---
             TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M-%S-%3N")
             BACKUP_DIR="backups/${DOMAIN}/${TIMESTAMP}"
             mkdir -p "$BACKUP_DIR"
 
             DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
 
-            echo "Backing up to $BACKUP_DIR ..."
+            echo "Backing up data to $BACKUP_DIR ..."
 
-            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only || echo "roles dump failed"
-            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/schema.sql" || echo "schema dump failed"
             supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy || echo "data dump failed"
 
             echo "Done with $DOMAIN"
@@ -111,7 +109,9 @@ jobs:
           done
 
       - name: Commit backups
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Supabase backup and keep-alive"
-          file_pattern: "backups/**"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A backups/
+          git commit -m "Supabase backup and keep-alive" || echo "No changes to commit"
+          git push
