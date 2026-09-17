@@ -66,23 +66,6 @@ jobs:
           echo "Final zip files:"
           ls -lh backup-*.zip
 
-      - name: Delete old releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "Deleting all previous releases except the latest..."
-
-          gh release list --limit 100 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].tagName' \
-            | while read -r TAG; do
-                if [ -n "$TAG" ]; then
-                  echo "Deleting release: $TAG"
-                  gh release delete "$TAG" --yes --cleanup-tag || echo "Failed to delete $TAG"
-                fi
-              done
-
-          echo "Old releases cleaned up."
-
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -95,3 +78,23 @@ jobs:
             - Date: ${{ github.run_started_at }}
           files: backup-*.zip
           fail_on_unmatched_files: true
+
+      - name: Delete old releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Deleting all previous releases except the latest..."
+
+          # صبر کن تا release جدید ایندکس بشه
+          sleep 5
+
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].tagName' \
+            | while read -r TAG; do
+                if [ -n "$TAG" ]; then
+                  echo "Deleting release: $TAG"
+                  gh release delete "$TAG" --yes --cleanup-tag || echo "Failed to delete $TAG"
+                fi
+              done
+
+          echo "Old releases cleaned up."
