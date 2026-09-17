@@ -9,7 +9,7 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write   # برای ساخت Release لازمه
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -18,11 +18,6 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
-
-      - name: Remove old backups
-        run: |
-          rm -rf backups/
-          mkdir -p backups
 
       - name: Backup each project
         run: |
@@ -41,20 +36,32 @@ jobs:
             DB_USER=$(jq -r ".[$i].db_user" projects.json)
             DB_PASS=$(jq -r ".[$i].db_password" projects.json)
 
-            TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M-%S-%3N")
-            BACKUP_DIR="backups/${DOMAIN}/${TIMESTAMP}"
-            mkdir -p "$BACKUP_DIR"
-
             DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
             echo "Backing up $DOMAIN ..."
 
-            supabase db dump --db-url "$DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy || echo "data dump failed"
+            # ساخت پوشه موقت برای این پروژه
+            mkdir -p "backups/${DOMAIN}"
+
+            # گرفتن dump و فشرده‌سازی
+            supabase db dump --db-url "$DB_URL" -f "backups/${DOMAIN}/data.sql" --data-only --use-copy || echo "data dump failed"
+
+            # فشرده‌سازی با gzip (حجم رو خیلی کم می‌کنه)
+            gzip -f "backups/${DOMAIN}/data.sql"
           done
 
-      - name: Commit backups
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A backups/
-          git commit -m "Supabase backup [skip ci]" || echo "No changes"
-          git push
+          # ساخت یه zip از همه بک‌آپ‌ها
+          cd backups
+          zip -r "../supabase-backup-$(date -u +%Y%m%d).zip" ./*
+          cd ..
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: backup-${{ github.run_id }}
+          name: Supabase Backup - ${{ github.run_id }}
+          body: |
+            Automated backup for all Supabase projects.
+            Run ID: ${{ github.run_id }}
+            Date: ${{ github.run_started_at }}
+          files: supabase-backup-*.zip
+          fail_on_unmatched_files: true
