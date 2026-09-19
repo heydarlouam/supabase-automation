@@ -11,5 +11,57 @@
     "project_ref": "fuhusqcdnrgjbmoxmrso",
     "region": "ir-central1",
     "updatedAt": "2026-09-17T01:39:12.92103Z"
+  },
+  {
+    "id": "01a0b411-38a5-70d0-9a91-7e1c38dae631",
+    "domain": "harchi.ir",
+    "supabase_url": "https://pjoxrnfxmelbkvlrnrdt.supabase.co",
+    "anonkey": "sb_publishable_9ic6nT4ZyrcfrcfrfNO39ctgmH4V2w_K95_qc4X",
+    "db_host": "xeexexexeaws-0-ap-northeast-1.pooler.supabase.com",
+    "db_port": "33336543",
+    "db_user": "crcrfpostgres.fuhusqcdcrfnrgjbmoxmrso",
+    "db_password": "27@Zar7427@xeeex",
+    "project_ref": "efxfexfuhusqcdnrgjbmoxmrso",
+    "region": "ir-central1",
+    "updatedAt": "2026-09-18T10:30:45.487188Z"
+  },
+  {
+    "id": "01a0b85a-2c20-7231-8271-46b3a80028fe",
+    "domain": "bazi.ir",
+    "supabase_url": null,
+    "anonkey": null,
+    "db_host": null,
+    "db_port": null,
+    "db_user": null,
+    "db_password": null,
+    "project_ref": null,
+    "region": "eir-central1",
+    "updatedAt": "2026-09-19T06:43:11.670468Z"
+  },
+  {
+    "id": "01a0b87c-1dfa-7023-9dd2-f764a6436415",
+    "domain": "harzagahi",
+    "supabase_url": "fewfwefwe",
+    "anonkey": "fwef",
+    "db_host": "eververf",
+    "db_port": "22323",
+    "db_user": "wcwfrwrfw",
+    "db_password": "efvevevev3",
+    "project_ref": "1dcsdfsa",
+    "region": "ir-central1",
+    "updatedAt": "2026-09-19T07:37:19.990262Z"
+  },
+  {
+    "id": "01a0b8c0-ee1b-7122-85c8-d3122e2c8372",
+    "domain": "eeeeebashe.ir",
+    "supabase_url": "eeeerqercqercqe",
+    "anonkey": "rcqerceeeee",
+    "db_host": "eeeeeqercqercq",
+    "db_port": "eeeeercqercqer",
+    "db_user": "eeeecercercq",
+    "db_password": "rqecrqerceeee",
+    "project_ref": "eeeeeewce",
+    "region": "ir-ceneeeeeetral1",
+    "updatedAt": "2026-09-19T08:24:33.554589Z"
   }
 ]
