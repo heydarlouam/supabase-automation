@@ -2,14 +2,14 @@
   {
     "id": "01a0a70f-10a4-7d73-a186-8704f19172f3",
     "domain": "tmlinks.ir",
-    "supabase_url": "https://pjoxrnfxmelbkvlrnrdt.supabase.co",
-    "anonkey": "sb_publishable_9ic6nT4ZyNO39ctgmH4V2w_K95_qc4X",
-    "db_host": "aws-0-ap-northeast-1.pooler.supabase.com",
+    "supabase_url": "https://txxiyfnskahsrnucitqt.supabase.co",
+    "anonkey": "sb_publishable_5EdpQeJlD2eVlGwb9GSk1g_7cwL3bYQ",
+    "db_host": "aws-0-ap-northeast-2.pooler.supabase.com",
     "db_port": "6543",
-    "db_user": "postgres.fuhusqcdnrgjbmoxmrso",
+    "db_user": "postgres.txxiyfnskahsrnucitqt",
     "db_password": "27@Zar7427@",
-    "project_ref": "fuhusqcdnrgjbmoxmrso",
+    "project_ref": "txxiyfnskahsrnucitqt",
     "region": "ir-central1",
-    "updatedAt": "2026-09-20T06:53:35.836838Z"
+    "updatedAt": "2026-09-20T13:58:57.158578Z"
   }
 ]
