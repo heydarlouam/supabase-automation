@@ -22,17 +22,54 @@ jobs:
           TOTAL=$(jq 'length' projects.json)
           echo "Pinging $TOTAL project(s)..."
 
+          SUCCESS=0
+          FAILED=0
+          SKIPPED=0
+
           for i in $(seq 0 $((TOTAL - 1))); do
-            DOMAIN=$(jq -r ".[$i].domain" projects.json)
-            SUPABASE_URL=$(jq -r ".[$i].supabase_url" projects.json)
-            ANON_KEY=$(jq -r ".[$i].anonkey" projects.json)
+            DOMAIN=$(jq -r ".[$i].domain // empty" projects.json)
+            SUPABASE_URL=$(jq -r ".[$i].supabase_url // empty" projects.json)
+            ANON_KEY=$(jq -r ".[$i].anonkey // empty" projects.json)
+
+            # اعتبارسنجی URL
+            if ! echo "$SUPABASE_URL" | grep -qE '^https?://[a-zA-Z0-9.-]+\.supabase\.co/?$'; then
+              echo "::warning::Skipping $DOMAIN — invalid supabase_url: $SUPABASE_URL"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            if [ -z "$ANON_KEY" ]; then
+              echo "::warning::Skipping $DOMAIN — missing anonkey"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
 
             echo "Pinging $DOMAIN ..."
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
               -X POST \
               -H "apikey: $ANON_KEY" \
               -H "Content-Type: application/json" \
+              --max-time 15 \
               -d '{}' \
-              "$SUPABASE_URL/rest/v1/wake_up_supabase")
+              "${SUPABASE_URL%/}/rest/v1/wake_up_supabase" 2>/dev/null || echo "000")
+
             echo "HTTP $HTTP_CODE"
+
+            if [ "$HTTP_CODE" = "000" ]; then
+              echo "::warning::Network error for $DOMAIN"
+              FAILED=$((FAILED + 1))
+            else
+              SUCCESS=$((SUCCESS + 1))
+            fi
           done
+
+          echo ""
+          echo "=== Summary ==="
+          echo "Success: $SUCCESS"
+          echo "Failed:  $FAILED"
+          echo "Skipped: $SKIPPED"
+
+          if [ "$SUCCESS" -eq 0 ] && [ "$FAILED" -gt 0 ]; then
+            echo "::error::All projects failed to respond"
+            exit 1
+          fi

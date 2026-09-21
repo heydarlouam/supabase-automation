@@ -24,23 +24,17 @@ jobs:
 
           URL="${SUPABASE_URL}/rest/v1/api_bucket?select=*&order=id&limit=1000"
 
-          echo "--- Requesting: $URL"
-          echo "--- Key prefix: ${SUPABASE_KEY:0:15}..."
-
-          # پاسخ کامل رو با کد HTTP ذخیره می‌کنیم
           HTTP_CODE=$(curl -s -o /tmp/response.json -w "%{http_code}" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Authorization: Bearer $SUPABASE_KEY" \
             -H "Accept: application/json" \
             "$URL")
 
-          echo "--- HTTP status: $HTTP_CODE"
-          echo "--- Response body:"
-          cat /tmp/response.json
-          echo ""
+          echo "HTTP status: $HTTP_CODE"
 
           if [ "$HTTP_CODE" != "200" ]; then
             echo "::error::Supabase returned HTTP $HTTP_CODE"
+            cat /tmp/response.json
             exit 1
           fi
 
@@ -48,6 +42,7 @@ jobs:
 
           echo "$RESPONSE" | jq -e 'type == "array"' > /dev/null || {
             echo "::error::Invalid response structure"
+            echo "$RESPONSE"
             exit 1
           }
 
@@ -60,10 +55,12 @@ jobs:
           fi
 
           echo "$RESPONSE" > /tmp/new_projects.json
+          echo "Fetch completed successfully"
 
       - name: Update projects.json
         run: |
           set -e
+
           jq '[.[] | {
             id: .id,
             domain: .domain,
@@ -79,15 +76,19 @@ jobs:
           }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
 
           if [ ! -f projects.json ]; then
+            echo "No existing projects.json, creating..."
             cp /tmp/clean_new.json projects.json
             echo "CHANGED=true" >> $GITHUB_ENV
             exit 0
           fi
 
           jq 'sort_by(.id)' projects.json > /tmp/clean_old.json
+
           if diff -q /tmp/clean_old.json /tmp/clean_new.json > /dev/null; then
+            echo "No changes detected"
             echo "CHANGED=false" >> $GITHUB_ENV
           else
+            echo "Changes detected!"
             cp /tmp/clean_new.json projects.json
             echo "CHANGED=true" >> $GITHUB_ENV
           fi
