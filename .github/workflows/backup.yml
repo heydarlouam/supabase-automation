@@ -15,10 +15,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: 2.15.8
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
 
       - name: Backup each project
         run: |
@@ -41,8 +41,6 @@ jobs:
             DB_PORT=$(jq -r ".[$i].db_port // empty" projects.json)
             DB_USER=$(jq -r ".[$i].db_user // empty" projects.json)
             DB_PASS=$(jq -r ".[$i].db_password // empty" projects.json)
-            SUPABASE_URL=$(jq -r ".[$i].supabase_url // empty" projects.json)
-            ANON_KEY=$(jq -r ".[$i].anonkey // empty" projects.json)
 
             # ─── ۱. اعتبارسنجی فیلدهای اجباری ─────────────
             if [ -z "$DB_HOST" ] || [ -z "$DB_PORT" ] || [ -z "$DB_USER" ] || [ -z "$DB_PASS" ]; then
@@ -57,38 +55,29 @@ jobs:
               continue
             fi
 
-            # ─── ۲. چک زنده بودن Supabase ───────────────
-            if [ -n "$SUPABASE_URL" ] && [ -n "$ANON_KEY" ]; then
-              HEALTH=$(curl -s -o /dev/null -w "%{http_code}" \
-                -H "apikey: $ANON_KEY" \
-                --max-time 10 \
-                "${SUPABASE_URL%/}/rest/v1/" 2>/dev/null || echo "000")
-
-              echo "Health check for $DOMAIN: HTTP $HEALTH"
-
-              if [ "$HEALTH" = "000" ] || [ "$HEALTH" -ge 500 ] 2>/dev/null; then
-                echo "::warning::Skipping $DOMAIN — Supabase not responding (HTTP $HEALTH)"
-                SKIPPED=$((SKIPPED + 1))
-                continue
-              fi
-            fi
-
-            # ─── ۳. تست اتصال TCP به دیتابیس ─────────────
+            # ─── ۲. تست اتصال TCP به دیتابیس ─────────────
             if ! timeout 10 bash -c "cat < /dev/null > /dev/tcp/$DB_HOST/$DB_PORT" 2>/dev/null; then
               echo "::warning::Skipping $DOMAIN — cannot reach $DB_HOST:$DB_PORT"
               SKIPPED=$((SKIPPED + 1))
               continue
             fi
 
-            # ─── ۴. بک‌آپ با timeout ─────────────────────
-            DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
+            # ─── ۳. بک‌آپ با pg_dump ─────────────────────
             echo "Backing up $DOMAIN ..."
-
             mkdir -p "backups/${DOMAIN}"
 
-            if timeout 1800 supabase db dump --db-url "$DB_URL" \
-                 -f "backups/${DOMAIN}/data.sql" \
-                 --data-only --use-copy; then
+            export PGPASSWORD="$DB_PASS"
+
+            # pg_dump فقط دیتا رو می‌گیره (data-only)
+            if timeout 1800 pg_dump \
+                 -h "$DB_HOST" \
+                 -p "$DB_PORT" \
+                 -U "$DB_USER" \
+                 -d postgres \
+                 --data-only \
+                 --no-owner \
+                 --no-privileges \
+                 -f "backups/${DOMAIN}/data.sql" 2>&1; then
 
               if [ -s "backups/${DOMAIN}/data.sql" ]; then
                 gzip -f "backups/${DOMAIN}/data.sql"
@@ -100,10 +89,12 @@ jobs:
                 SKIPPED=$((SKIPPED + 1))
               fi
             else
-              echo "::warning::Backup failed for $DOMAIN (timeout or error)"
+              echo "::warning::Backup failed for $DOMAIN"
               rm -rf "backups/${DOMAIN}"
               SKIPPED=$((SKIPPED + 1))
             fi
+
+            unset PGPASSWORD
           done
 
           echo ""
