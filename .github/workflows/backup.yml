@@ -8,6 +8,7 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -31,21 +32,99 @@ jobs:
 
           mkdir -p backups
 
-          for i in $(seq 0 $((TOTAL - 1))); do
-            DOMAIN=$(jq -r ".[$i].domain" projects.json)
-            DB_HOST=$(jq -r ".[$i].db_host" projects.json)
-            DB_PORT=$(jq -r ".[$i].db_port" projects.json)
-            DB_USER=$(jq -r ".[$i].db_user" projects.json)
-            DB_PASS=$(jq -r ".[$i].db_password" projects.json)
+          SUCCESS=0
+          SKIPPED=0
 
+          for i in $(seq 0 $((TOTAL - 1))); do
+            DOMAIN=$(jq -r ".[$i].domain // empty" projects.json)
+            DB_HOST=$(jq -r ".[$i].db_host // empty" projects.json)
+            DB_PORT=$(jq -r ".[$i].db_port // empty" projects.json)
+            DB_USER=$(jq -r ".[$i].db_user // empty" projects.json)
+            DB_PASS=$(jq -r ".[$i].db_password // empty" projects.json)
+            SUPABASE_URL=$(jq -r ".[$i].supabase_url // empty" projects.json)
+            ANON_KEY=$(jq -r ".[$i].anonkey // empty" projects.json)
+
+            # ─── ۱. اعتبارسنجی فیلدهای اجباری ─────────────
+            if [ -z "$DB_HOST" ] || [ -z "$DB_PORT" ] || [ -z "$DB_USER" ] || [ -z "$DB_PASS" ]; then
+              echo "::warning::Skipping $DOMAIN — incomplete DB credentials"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            if ! echo "$DB_PORT" | grep -qE '^[0-9]+$'; then
+              echo "::warning::Skipping $DOMAIN — invalid port: $DB_PORT"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            # ─── ۲. چک زنده بودن Supabase ───────────────
+            if [ -n "$SUPABASE_URL" ] && [ -n "$ANON_KEY" ]; then
+              echo "Checking if $DOMAIN is alive..."
+
+              # چک می‌کنیم که Supabase پاسخ می‌ده
+              # کدهای 200, 400, 401, 404 یعنی سرور بالاست
+              # کد 000 یا 5xx یعنی سرور خرابه یا وجود نداره
+              HEALTH=$(curl -s -o /dev/null -w "%{http_code}" \
+                -H "apikey: $ANON_KEY" \
+                --max-time 15 \
+                "${SUPABASE_URL%/}/rest/v1/" 2>/dev/null || echo "000")
+
+              echo "Health check for $DOMAIN: HTTP $HEALTH"
+
+              # فقط اگه سرور کاملاً خراب بود یا شبکه خطا داشت skip می‌کنیم
+              if [ "$HEALTH" = "000" ] || [ "$HEALTH" -ge 500 ] 2>/dev/null; then
+                echo "::warning::Skipping $DOMAIN — Supabase not responding (HTTP $HEALTH)"
+                SKIPPED=$((SKIPPED + 1))
+                continue
+              fi
+
+              echo "✓ $DOMAIN is alive (HTTP $HEALTH)"
+            fi
+
+            # ─── ۳. تست اتصال TCP به دیتابیس ─────────────
+            if ! timeout 10 bash -c "cat < /dev/null > /dev/tcp/$DB_HOST/$DB_PORT" 2>/dev/null; then
+              echo "::warning::Skipping $DOMAIN — cannot reach $DB_HOST:$DB_PORT"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            # ─── ۴. بک‌آپ فقط از جدول‌ها ─────────────────
             DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
             echo "Backing up $DOMAIN ..."
 
             mkdir -p "backups/${DOMAIN}"
-            supabase db dump --db-url "$DB_URL" -f "backups/${DOMAIN}/data.sql" --data-only --use-copy || echo "data dump failed"
 
-            gzip -f "backups/${DOMAIN}/data.sql"
+            # --data-only: فقط دیتا، بدون schema و بدون storage
+            # --use-copy: سریع‌تر برای دیتای زیاد
+            if supabase db dump --db-url "$DB_URL" \
+                 -f "backups/${DOMAIN}/data.sql" \
+                 --data-only --use-copy; then
+
+              if [ -s "backups/${DOMAIN}/data.sql" ]; then
+                gzip -f "backups/${DOMAIN}/data.sql"
+                echo "✓ Backup successful: $DOMAIN"
+                SUCCESS=$((SUCCESS + 1))
+              else
+                echo "::warning::Backup file is empty for $DOMAIN"
+                rm -rf "backups/${DOMAIN}"
+                SKIPPED=$((SKIPPED + 1))
+              fi
+            else
+              echo "::warning::Backup failed for $DOMAIN"
+              rm -rf "backups/${DOMAIN}"
+              SKIPPED=$((SKIPPED + 1))
+            fi
           done
+
+          echo ""
+          echo "=== Summary ==="
+          echo "Success: $SUCCESS"
+          echo "Skipped: $SKIPPED"
+
+          if [ -z "$(ls -A backups 2>/dev/null)" ]; then
+            echo "::error::No backups created at all"
+            exit 1
+          fi
 
           echo "Backup files:"
           find backups -type f -name "*.gz" -exec ls -lh {} \;
@@ -84,10 +163,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "Deleting all previous releases except the latest..."
-
-          # صبر کن تا release جدید ایندکس بشه
           sleep 5
-
           gh release list --limit 100 --json tagName,createdAt \
             --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].tagName' \
             | while read -r TAG; do
@@ -96,5 +172,4 @@ jobs:
                   gh release delete "$TAG" --yes --cleanup-tag || echo "Failed to delete $TAG"
                 fi
               done
-
           echo "Old releases cleaned up."
