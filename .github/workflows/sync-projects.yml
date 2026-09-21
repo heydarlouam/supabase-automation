@@ -22,22 +22,32 @@ jobs:
         run: |
           set -e
 
-          # Supabase REST API — همهٔ رکوردها (حداکثر ۱۰۰۰ تا) رو یک‌جا می‌گیریم.
           URL="${SUPABASE_URL}/rest/v1/api_bucket?select=*&order=id&limit=1000"
 
-          RESPONSE=$(curl -s -f \
+          echo "--- Requesting: $URL"
+          echo "--- Key prefix: ${SUPABASE_KEY:0:15}..."
+
+          # پاسخ کامل رو با کد HTTP ذخیره می‌کنیم
+          HTTP_CODE=$(curl -s -o /tmp/response.json -w "%{http_code}" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Authorization: Bearer $SUPABASE_KEY" \
             -H "Accept: application/json" \
-            "$URL") || {
-            echo "::error::Failed to fetch api_bucket"
-            exit 1
-          }
+            "$URL")
 
-          # بررسی اینکه پاسخ یک آرایهٔ JSON باشه.
+          echo "--- HTTP status: $HTTP_CODE"
+          echo "--- Response body:"
+          cat /tmp/response.json
+          echo ""
+
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Supabase returned HTTP $HTTP_CODE"
+            exit 1
+          fi
+
+          RESPONSE=$(cat /tmp/response.json)
+
           echo "$RESPONSE" | jq -e 'type == "array"' > /dev/null || {
             echo "::error::Invalid response structure"
-            echo "$RESPONSE"
             exit 1
           }
 
@@ -50,13 +60,10 @@ jobs:
           fi
 
           echo "$RESPONSE" > /tmp/new_projects.json
-          echo "Fetch completed successfully"
 
       - name: Update projects.json
         run: |
           set -e
-
-          # فقط فیلدهای ضروری رو نگه می‌داریم و به ترتیب id مرتب می‌کنیم.
           jq '[.[] | {
             id: .id,
             domain: .domain,
@@ -72,19 +79,116 @@ jobs:
           }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
 
           if [ ! -f projects.json ]; then
-            echo "No existing projects.json, creating..."
             cp /tmp/clean_new.json projects.json
             echo "CHANGED=true" >> $GITHUB_ENV
             exit 0
           fi
 
           jq 'sort_by(.id)' projects.json > /tmp/clean_old.json
-
           if diff -q /tmp/clean_old.json /tmp/clean_new.json > /dev/null; then
-            echo "No changes detected"
             echo "CHANGED=false" >> $GITHUB_ENV
           else
-            echo "Changes detected!"
+            cp /tmp/clean_new.json projects.json
+            echo "CHANGED=true" >> $GITHUB_ENV
+          fi
+
+      - name: Commit if changed
+        if: env.CHANGED == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects.json
+          git commit -m "Update projects.json [skip ci]"
+          git pushname: Sync Projects from Supabase
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SUPABASE_URL: "https://pvexkrjvpluqrsqhtxkq.supabase.co"
+      SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch all api_bucket records
+        run: |
+          set -e
+
+          URL="${SUPABASE_URL}/rest/v1/api_bucket?select=*&order=id&limit=1000"
+
+          echo "--- Requesting: $URL"
+          echo "--- Key prefix: ${SUPABASE_KEY:0:15}..."
+
+          # پاسخ کامل رو با کد HTTP ذخیره می‌کنیم
+          HTTP_CODE=$(curl -s -o /tmp/response.json -w "%{http_code}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Accept: application/json" \
+            "$URL")
+
+          echo "--- HTTP status: $HTTP_CODE"
+          echo "--- Response body:"
+          cat /tmp/response.json
+          echo ""
+
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Supabase returned HTTP $HTTP_CODE"
+            exit 1
+          fi
+
+          RESPONSE=$(cat /tmp/response.json)
+
+          echo "$RESPONSE" | jq -e 'type == "array"' > /dev/null || {
+            echo "::error::Invalid response structure"
+            exit 1
+          }
+
+          COUNT=$(echo "$RESPONSE" | jq 'length')
+          echo "Fetched $COUNT api_bucket records"
+
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::No records fetched, refusing to update"
+            exit 1
+          fi
+
+          echo "$RESPONSE" > /tmp/new_projects.json
+
+      - name: Update projects.json
+        run: |
+          set -e
+          jq '[.[] | {
+            id: .id,
+            domain: .domain,
+            supabase_url: .supabase_url,
+            anonkey: .anonkey,
+            db_host: .db_host,
+            db_port: .db_port,
+            db_user: .db_user,
+            db_password: .db_password,
+            project_ref: .project_ref,
+            region: .region,
+            updatedAt: .updated_at
+          }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
+
+          if [ ! -f projects.json ]; then
+            cp /tmp/clean_new.json projects.json
+            echo "CHANGED=true" >> $GITHUB_ENV
+            exit 0
+          fi
+
+          jq 'sort_by(.id)' projects.json > /tmp/clean_old.json
+          if diff -q /tmp/clean_old.json /tmp/clean_new.json > /dev/null; then
+            echo "CHANGED=false" >> $GITHUB_ENV
+          else
             cp /tmp/clean_new.json projects.json
             echo "CHANGED=true" >> $GITHUB_ENV
           fi
