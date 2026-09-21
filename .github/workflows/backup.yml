@@ -15,10 +15,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.15.8
 
       - name: Backup each project
         run: |
@@ -62,22 +62,15 @@ jobs:
               continue
             fi
 
-            # ─── ۳. بک‌آپ با pg_dump ─────────────────────
+            # ─── ۳. بک‌آپ با supabase db dump ─────────────
+            DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
             echo "Backing up $DOMAIN ..."
+
             mkdir -p "backups/${DOMAIN}"
 
-            export PGPASSWORD="$DB_PASS"
-
-            # pg_dump فقط دیتا رو می‌گیره (data-only)
-            if timeout 1800 pg_dump \
-                 -h "$DB_HOST" \
-                 -p "$DB_PORT" \
-                 -U "$DB_USER" \
-                 -d postgres \
-                 --data-only \
-                 --no-owner \
-                 --no-privileges \
-                 -f "backups/${DOMAIN}/data.sql" 2>&1; then
+            if timeout 1800 supabase db dump --db-url "$DB_URL" \
+                 -f "backups/${DOMAIN}/data.sql" \
+                 --data-only --use-copy; then
 
               if [ -s "backups/${DOMAIN}/data.sql" ]; then
                 gzip -f "backups/${DOMAIN}/data.sql"
@@ -89,12 +82,10 @@ jobs:
                 SKIPPED=$((SKIPPED + 1))
               fi
             else
-              echo "::warning::Backup failed for $DOMAIN"
+              echo "::warning::Backup failed for $DOMAIN (timeout or error)"
               rm -rf "backups/${DOMAIN}"
               SKIPPED=$((SKIPPED + 1))
             fi
-
-            unset PGPASSWORD
           done
 
           echo ""
