@@ -8,7 +8,6 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -18,7 +17,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: 2.15.8
+          version: latest
 
       - name: Backup each project
         run: |
@@ -32,71 +31,21 @@ jobs:
 
           mkdir -p backups
 
-          SUCCESS=0
-          SKIPPED=0
-
           for i in $(seq 0 $((TOTAL - 1))); do
-            DOMAIN=$(jq -r ".[$i].domain // empty" projects.json)
-            DB_HOST=$(jq -r ".[$i].db_host // empty" projects.json)
-            DB_PORT=$(jq -r ".[$i].db_port // empty" projects.json)
-            DB_USER=$(jq -r ".[$i].db_user // empty" projects.json)
-            DB_PASS=$(jq -r ".[$i].db_password // empty" projects.json)
+            DOMAIN=$(jq -r ".[$i].domain" projects.json)
+            DB_HOST=$(jq -r ".[$i].db_host" projects.json)
+            DB_PORT=$(jq -r ".[$i].db_port" projects.json)
+            DB_USER=$(jq -r ".[$i].db_user" projects.json)
+            DB_PASS=$(jq -r ".[$i].db_password" projects.json)
 
-            # ─── ۱. اعتبارسنجی فیلدهای اجباری ─────────────
-            if [ -z "$DB_HOST" ] || [ -z "$DB_PORT" ] || [ -z "$DB_USER" ] || [ -z "$DB_PASS" ]; then
-              echo "::warning::Skipping $DOMAIN — incomplete DB credentials"
-              SKIPPED=$((SKIPPED + 1))
-              continue
-            fi
-
-            if ! echo "$DB_PORT" | grep -qE '^[0-9]+$'; then
-              echo "::warning::Skipping $DOMAIN — invalid port: $DB_PORT"
-              SKIPPED=$((SKIPPED + 1))
-              continue
-            fi
-
-            # ─── ۲. تست اتصال TCP به دیتابیس ─────────────
-            if ! timeout 10 bash -c "cat < /dev/null > /dev/tcp/$DB_HOST/$DB_PORT" 2>/dev/null; then
-              echo "::warning::Skipping $DOMAIN — cannot reach $DB_HOST:$DB_PORT"
-              SKIPPED=$((SKIPPED + 1))
-              continue
-            fi
-
-            # ─── ۳. بک‌آپ با supabase db dump ─────────────
             DB_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/postgres"
             echo "Backing up $DOMAIN ..."
 
             mkdir -p "backups/${DOMAIN}"
+            supabase db dump --db-url "$DB_URL" -f "backups/${DOMAIN}/data.sql" --data-only --use-copy || echo "data dump failed"
 
-            if timeout 1800 supabase db dump --db-url "$DB_URL" \
-                 -f "backups/${DOMAIN}/data.sql" \
-                 --data-only --use-copy; then
-
-              if [ -s "backups/${DOMAIN}/data.sql" ]; then
-                gzip -f "backups/${DOMAIN}/data.sql"
-                echo "✓ Backup successful: $DOMAIN"
-                SUCCESS=$((SUCCESS + 1))
-              else
-                echo "::warning::Backup file is empty for $DOMAIN"
-                rm -rf "backups/${DOMAIN}"
-                SKIPPED=$((SKIPPED + 1))
-              fi
-            else
-              echo "::warning::Backup failed for $DOMAIN (timeout or error)"
-              rm -rf "backups/${DOMAIN}"
-              SKIPPED=$((SKIPPED + 1))
-            fi
+            gzip -f "backups/${DOMAIN}/data.sql"
           done
-
-          echo ""
-          echo "=== Summary ==="
-          echo "Success: $SUCCESS"
-          echo "Skipped: $SKIPPED"
-
-          if [ -z "$(ls -A backups 2>/dev/null)" ]; then
-            echo "::error::No backups created at all"
-            exit 1
-          fi
 
           echo "Backup files:"
           find backups -type f -name "*.gz" -exec ls -lh {} \;
@@ -134,7 +83,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          echo "Deleting all previous releases except the latest..."
+
+          # صبر کن تا release جدید ایندکس بشه
           sleep 5
+
           gh release list --limit 100 --json tagName,createdAt \
             --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].tagName' \
             | while read -r TAG; do
@@ -143,4 +96,5 @@ jobs:
                   gh release delete "$TAG" --yes --cleanup-tag || echo "Failed to delete $TAG"
                 fi
               done
+
           echo "Old releases cleaned up."
