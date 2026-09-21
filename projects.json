@@ -1,6 +1,6 @@
 [
   {
-    "id": "01a0bfef-ac2f-78c8-8e9b-172e2ecd6ca7",
+    "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
     "domain": "tmlinks.ir",
     "supabase_url": "https://pjoxrnfxmelbkvlrnrdt.supabase.co",
     "anonkey": "sb_publishable_9ic6nT4ZyNO39ctgmH4V2w_K95_qc4X",
@@ -10,19 +10,6 @@
     "db_password": "27@Zar74427@",
     "project_ref": "pjoxrnfxmelbkvlrnrdt",
     "region": "ir-central1",
-    "updatedAt": "2026-09-20T19:07:23.66808Z"
-  },
-  {
-    "id": "01a0c023-7b83-70ad-9b45-2051aa4c8af1",
-    "domain": "heydarlouam.ir",
-    "supabase_url": "https://txxiyfnskahsrnucitqt.supabase.co",
-    "anonkey": "sb_publishable_5EdpQeJlD2eVlGwb9GSk1g_7cwL3bYQ",
-    "db_host": "aws-0-ap-northeast-2.pooler.supabase.com",
-    "db_port": "6543",
-    "db_user": "postgres.txxiyfnskahsrnucitqt",
-    "db_password": "27@Zar7427@",
-    "project_ref": "txxiyfnskahsrnucitqt",
-    "region": "ir-central1",
-    "updatedAt": "2026-09-20T18:50:21.625155Z"
+    "updatedAt": "2026-09-21T08:10:06.074825+00:00"
   }
 ]
