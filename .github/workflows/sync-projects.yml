@@ -66,6 +66,7 @@ jobs:
             domain: .domain,
             supabase_url: .supabase_url,
             anonkey: .anonkey,
+            access_token: .access_token,
             db_host: .db_host,
             db_port: .db_port,
             db_user: .db_user,
