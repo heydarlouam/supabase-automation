@@ -10,20 +10,20 @@
     "db_password": "27@Zar7427@",
     "project_ref": "pvexkrjvpluqrsqhtxkq",
     "region": "ir-central1",
-    "updatedAt": "2026-09-21T12:45:28.874623+00:00"
+    "updatedAt": "2026-09-22T09:10:09.993851+00:00"
   },
   {
     "id": "4d866d94-2f9b-4587-9a11-014b94e01649",
     "domain": "heydarlouam.ir",
-    "supabase_url": "https://txxiyfnskahsrnucitqt.supabase.co",
-    "anonkey": "sb_publishable_5EdpQeJlD2eVlGwb9GSk1g_7cwL3bYQ",
-    "db_host": "aws-0-ap-northeast-2.pooler.supabase.com",
+    "supabase_url": "https://ooonznvdazotcadxopqb.supabase.co",
+    "anonkey": "sb_publishable_jvJbsYA9tLtXKUmYlYzYvw_EIzrTjfY",
+    "db_host": "aws-0-ap-northeast-1.pooler.supabase.com",
     "db_port": "6543",
-    "db_user": "postgres.txxiyfnskahsrnucitqt",
+    "db_user": "postgres.ooonznvdazotcadxopqb",
     "db_password": "27@Zar7427@",
-    "project_ref": "txxiyfnskahsrnucitqt",
+    "project_ref": "ooonznvdazotcadxopqb",
     "region": "ir-central1",
-    "updatedAt": "2026-09-21T22:56:45.812556+00:00"
+    "updatedAt": "2026-09-23T02:16:43.480502+00:00"
   },
   {
     "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
