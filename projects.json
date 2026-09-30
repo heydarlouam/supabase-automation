@@ -16,16 +16,16 @@
   {
     "id": "4d866d94-2f9b-4587-9a11-014b94e01649",
     "domain": "heydarlouam.ir",
-    "supabase_url": "https://pspjiogimvegdratiahq.supabase.co",
-    "anonkey": "sb_publishable_ak0iAM5NjMSpoduLzv2Avg_qwUB2FOn",
-    "access_token": "sbp_fcd268b769519eb10648a063478fec1512716158",
-    "db_host": "aws-0-ap-southeast-1.pooler.supabase.com",
+    "supabase_url": "https://rzkhudutsavbbdzkrpsr.supabase.co",
+    "anonkey": "sb_publishable_rUvGJLJFJMDh2wpyfcRRdA_wVrPFtKe",
+    "access_token": "sbp_fc2969c9211168c4c590add0e84f97d9ad697ea1",
+    "db_host": "aws-0-ap-northeast-1.pooler.supabase.com",
     "db_port": "6543",
-    "db_user": "postgres.pspjiogimvegdratiahq",
+    "db_user": "postgres.rzkhudutsavbbdzkrpsr",
     "db_password": "27@Zar7427@",
-    "project_ref": "pspjiogimvegdratiahq",
+    "project_ref": "rzkhudutsavbbdzkrpsr",
     "region": "ir-central1",
-    "updatedAt": "2026-09-28T09:16:37.540787+00:00"
+    "updatedAt": "2026-09-29T21:22:23.131526+00:00"
   },
   {
     "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
