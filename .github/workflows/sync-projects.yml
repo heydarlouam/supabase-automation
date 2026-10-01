@@ -61,7 +61,11 @@ jobs:
         run: |
           set -e
 
-          jq '[.[] | {
+          jq '[.[] | select(. as $record | all(
+            ["supabase_url", "anonkey", "db_host", "db_port", "db_user", "db_password", "project_ref"][];
+            . as $field |
+            ($record[$field] | type == "string") and ($record[$field] | test("\\S"))
+          )) | {
             id: .id,
             domain: .domain,
             supabase_url: .supabase_url,
@@ -75,6 +79,16 @@ jobs:
             region: .region,
             updatedAt: .updated_at
           }] | sort_by(.id)' /tmp/new_projects.json > /tmp/clean_new.json
+
+          TOTAL_COUNT=$(jq 'length' /tmp/new_projects.json)
+          VALID_COUNT=$(jq 'length' /tmp/clean_new.json)
+          SKIPPED_COUNT=$((TOTAL_COUNT - VALID_COUNT))
+          echo "Keeping $VALID_COUNT complete records; skipping $SKIPPED_COUNT incomplete records"
+
+          if [ "$VALID_COUNT" -eq 0 ]; then
+            echo "::error::No complete records fetched, refusing to update projects.json"
+            exit 1
+          fi
 
           if [ ! -f projects.json ]; then
             echo "No existing projects.json, creating..."
