@@ -40,5 +40,19 @@
     "project_ref": "pjoxrnfxmelbkvlrnrdt",
     "region": "ir-central1",
     "updatedAt": "2026-10-07T20:19:10.461383+00:00"
+  },
+  {
+    "id": "d761744e-072f-428a-b62b-91154a86612a",
+    "domain": "nomaprop.ir",
+    "supabase_url": "https://klnltxbmuopalczjoplk.supabase.co",
+    "anonkey": "sb_publishable_whN8AVYCYaNDDVH0JH_eEg_EQlhUMsh",
+    "access_token": "sbp_fc377befb1e7c9e4c42935ea55eae67a7e1ebb4b",
+    "db_host": "aws-0-ap-south-1.pooler.supabase.com",
+    "db_port": "6543",
+    "db_user": "postgres.klnltxbmuopalczjoplk",
+    "db_password": "Aminelahi150@",
+    "project_ref": "klnltxbmuopalczjoplk",
+    "region": "ir-central1",
+    "updatedAt": "2026-10-09T16:35:39.518217+00:00"
   }
 ]
