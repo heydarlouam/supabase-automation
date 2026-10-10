@@ -28,6 +28,20 @@
     "updatedAt": "2026-10-10T03:04:35.685421+00:00"
   },
   {
+    "id": "6f206e0b-c506-464a-8705-4684fa52a1a1",
+    "domain": "frozencoffee.ir",
+    "supabase_url": "https://jvzrtzdmjwperjeodjzk.supabase.co",
+    "anonkey": "sb_publishable_E4mIEubiPayBpfLaFBk_hQ_lzU7y_R7",
+    "access_token": "sbp_fc4315ccd87d700c05e235ecf2d48c89a25c0fa3",
+    "db_host": "aws-0-ap-northeast-1.pooler.supabase.com",
+    "db_port": "6543",
+    "db_user": "postgres.jvzrtzdmjwperjeodjzk",
+    "db_password": "Aminelahi150@",
+    "project_ref": "jvzrtzdmjwperjeodjzk",
+    "region": "ir-central1",
+    "updatedAt": "2026-10-10T11:39:44.306907+00:00"
+  },
+  {
     "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
     "domain": "tmlinks.ir",
     "supabase_url": "https://pjoxrnfxmelbkvlrnrdt.supabase.co",
