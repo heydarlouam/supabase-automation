@@ -14,6 +14,20 @@
     "updatedAt": "2026-09-22T09:10:09.993851+00:00"
   },
   {
+    "id": "44c3e1c0-0939-466a-9c5a-fafedee89e58",
+    "domain": "vahidbehnam.ir",
+    "supabase_url": "https://rfdyhpvailxsqwdnogls.supabase.co",
+    "anonkey": "sb_publishable_D3qbcXmSU27_kDFO3iJwPQ_yH7ogO-J",
+    "access_token": "sbp_fcf60e526fb50c91b26d7ca4763fc15e0fc65fb7",
+    "db_host": "aws-0-ap-southeast-1.pooler.supabase.com",
+    "db_port": "6543",
+    "db_user": "postgres.rfdyhpvailxsqwdnogls",
+    "db_password": "021V@hid021",
+    "project_ref": "rfdyhpvailxsqwdnogls",
+    "region": "ir-central1",
+    "updatedAt": "2026-10-16T13:33:37.972235+00:00"
+  },
+  {
     "id": "4d866d94-2f9b-4587-9a11-014b94e01649",
     "domain": "heydarlouam.ir",
     "supabase_url": "https://rzkhudutsavbbdzkrpsr.supabase.co",
