@@ -70,6 +70,20 @@
     "updatedAt": "2026-10-07T20:19:10.461383+00:00"
   },
   {
+    "id": "ce807b54-fbcb-4c21-869b-bd7e226ef56d",
+    "domain": "trustmoney.com",
+    "supabase_url": "https://qbnwvshmbulwznxifmpe.supabase.co",
+    "anonkey": "sb_publishable_77kaIpI7ern3_Nir1u8k1g_M7T6kmUo",
+    "access_token": "sbp_fc323a279132b1c31f236400e67e997d68f6396a",
+    "db_host": "aws-0-ap-southeast-2.pooler.supabase.com",
+    "db_port": "6543",
+    "db_user": "postgres.qbnwvshmbulwznxifmpe",
+    "db_password": "27@Zar7427@",
+    "project_ref": "qbnwvshmbulwznxifmpe",
+    "region": "ir-central1",
+    "updatedAt": "2026-11-09T21:24:29.38684+00:00"
+  },
+  {
     "id": "d761744e-072f-428a-b62b-91154a86612a",
     "domain": "nomaprop.ir",
     "supabase_url": "https://klnltxbmuopalczjoplk.supabase.co",
