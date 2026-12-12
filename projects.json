@@ -39,7 +39,7 @@
     "db_password": "27@Zar7427@",
     "project_ref": "rzkhudutsavbbdzkrpsr",
     "region": "ir-central1",
-    "updatedAt": "2026-10-10T03:04:35.685421+00:00"
+    "updatedAt": "2026-12-12T18:13:13.972588+00:00"
   },
   {
     "id": "6f206e0b-c506-464a-8705-4684fa52a1a1",
@@ -54,6 +54,20 @@
     "project_ref": "jvzrtzdmjwperjeodjzk",
     "region": "ir-central1",
     "updatedAt": "2026-10-10T11:39:44.306907+00:00"
+  },
+  {
+    "id": "92e99f53-4fda-408c-ba01-6074d9f35ced",
+    "domain": "patvamat.ir",
+    "supabase_url": "https://nhxypixqbjiccemtgqmu.supabase.co",
+    "anonkey": "sb_publishable_t0f-v7xxxZVWdPVTbkSZnQ_KTx47bPH",
+    "access_token": "sbp_fceffb682f26e0985944abe17239683a7ee13b44",
+    "db_host": "db.nhxypixqbjiccemtgqmu.supabase.co",
+    "db_port": "5432",
+    "db_user": "postgres.nhxypixqbjiccemtgqmu",
+    "db_password": "660@Mehdi660@",
+    "project_ref": "nhxypixqbjiccemtgqmu",
+    "region": "ir-central1",
+    "updatedAt": "2026-12-12T18:17:26.117545+00:00"
   },
   {
     "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
