@@ -60,14 +60,14 @@
     "domain": "patvamat.ir",
     "supabase_url": "https://nhxypixqbjiccemtgqmu.supabase.co",
     "anonkey": "sb_publishable_t0f-v7xxxZVWdPVTbkSZnQ_KTx47bPH",
-    "access_token": "sbp_fceffb682f26e0985944abe17239683a7ee13b44",
-    "db_host": "db.nhxypixqbjiccemtgqmu.supabase.co",
+    "access_token": "sbp_fc891f4d685653b00ea6beeb8d2b26d98caaca38",
+    "db_host": "aws-1-ap-northeast-1.pooler.supabase.com",
     "db_port": "5432",
     "db_user": "postgres.nhxypixqbjiccemtgqmu",
     "db_password": "660@Mehdi660@",
     "project_ref": "nhxypixqbjiccemtgqmu",
     "region": "ir-central1",
-    "updatedAt": "2026-12-12T18:17:26.117545+00:00"
+    "updatedAt": "2026-12-13T19:56:59.407951+00:00"
   },
   {
     "id": "ba3e6bb9-a7eb-45ad-ac06-b3b66752ec05",
